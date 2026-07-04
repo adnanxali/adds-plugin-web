@@ -11,3 +11,91 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+
+model Ad {
+  id                     String    @id @default(cuid())
+  title                  String
+  advertiserName         String
+  creativeType           AdCreativeType
+  creativeUrl            String
+  targetUrl              String?
+  durationSeconds        Int
+  creditReward           Int
+
+  isActive               Boolean   @default(true)
+  startDate              DateTime?
+  endDate                DateTime?
+
+  maxImpressions         Int?
+  maxImpressionsPerUser  Int?
+  currentImpressions     Int       @default(0)
+  priority                Int      @default(0)
+
+  category               String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  impressions            AdImpression[]
+
+  @@index([isActive, startDate, endDate])
+}
+
+enum AdCreativeType {
+  VIDEO
+  IMAGE
+  HTML5
+}
+
+model AdImpression {
+  id                String    @id @default(cuid())
+  userId            String
+  adId              String
+  ad                Ad        @relation(fields: [adId], references: [id])
+
+  status            ImpressionStatus @default(STARTED)
+  startedAt         DateTime  @default(now())
+  completedAt       DateTime?
+  lastHeartbeatAt   DateTime?
+  watchedSeconds    Int       @default(0)
+
+  creditsEarned     Int       @default(0)
+  ipAddress         String?
+  sessionId         String?
+
+  createdAt         DateTime  @default(now())
+
+  @@index([userId, adId])
+  @@index([userId, status])
+}
+
+enum ImpressionStatus {
+  STARTED
+  COMPLETED
+  ABANDONED
+  FRAUD_FLAGGED
+}
+
+model CreditTransaction {
+  id                  String    @id @default(cuid())
+  userId              String
+  type                CreditTxType
+  amount              Int
+  balanceAfter        Int
+  relatedImpressionId String?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum CreditTxType {
+  EARNED_AD
+  SPENT
+  ADJUSTMENT
+}
+
+model UserCredits {
+  userId    String   @id
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
